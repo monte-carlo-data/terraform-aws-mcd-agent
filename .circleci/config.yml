@@ -3,7 +3,7 @@ version: 2.1
 jobs:
   run-sanity-check:
     docker:
-      - image: docker.mirror.hashicorp.services/hashicorp/terraform:light
+      - image: docker.mirror.hashicorp.services/hashicorp/terraform:light@sha256:2734886211a482abaff7efbbfd8bdb32295c9c35dda124092d46f39b69f47c42
     steps:
       - checkout
       - run:
