@@ -63,6 +63,37 @@ run "defaults_are_unchanged" {
     condition     = length(aws_security_group.mcd_agent_vpc_sg) == 0
     error_message = "No security group without private subnets."
   }
+  assert {
+    condition     = aws_s3_bucket.mcd_agent_store.force_destroy == false
+    error_message = "Bucket must not be force-destroyed by default."
+  }
+}
+
+run "force_destroy_storage" {
+  command = apply
+
+  variables {
+    force_destroy_storage = true
+    s3_versioning_enabled = true
+  }
+
+  assert {
+    condition     = aws_s3_bucket.mcd_agent_store.force_destroy == true
+    error_message = "Bucket must be force-destroyable when force_destroy_storage is set."
+  }
+}
+
+run "force_destroy_storage_null_uses_default" {
+  command = plan
+
+  variables {
+    force_destroy_storage = null
+  }
+
+  assert {
+    condition     = aws_s3_bucket.mcd_agent_store.force_destroy == false
+    error_message = "A null force_destroy_storage must fall back to false."
+  }
 }
 
 run "kms_and_versioning" {

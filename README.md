@@ -56,7 +56,8 @@ documentation.
 | invocation_source_vpce_ids | Optionally restrict agent invocation to these VPC endpoint IDs (aws:SourceVpce). Use the Agent VPC endpoint ID listed for the agent's region on the Monte Carlo Account information page. Leave empty to allow invocation from any source. | list(string) | [] |
 | security_group_ids | Optionally attach your own security groups to the agent instead of the one created by this module. Only used when `private_subnets` is set. Use this to restrict egress, e.g. to VPC endpoints and the specific data sources the agent connects to. The module-created security group allows all outbound traffic. | list(string) | [] |
 | s3_kms_key_arn | Optionally encrypt the agent storage bucket with this customer managed KMS key (SSE-KMS) instead of Amazon S3 managed keys (SSE-S3). The agent execution role is granted `kms:GenerateDataKey` and `kms:Decrypt` on the key; the key policy must allow this account's IAM principals to use it. | string | "" |
-| s3_versioning_enabled | Enable versioning on the agent storage bucket. Noncurrent versions expire on the same schedule as current objects. To destroy the agent, first delete all object versions in the bucket. | bool | false |
+| s3_versioning_enabled | Enable versioning on the agent storage bucket. Noncurrent versions expire on the same schedule as current objects. To destroy the agent, first delete all object versions in the bucket, or set `force_destroy_storage`. | bool | false |
+| force_destroy_storage | Whether `terraform destroy` deletes the agent storage bucket even when it still holds objects, which it does once the agent has collected. With versioning enabled this also deletes every object version and delete marker. Must be applied before the destroy; see [Uninstalling](#uninstalling). | bool | false |
 
 ## Outputs
 
@@ -69,6 +70,34 @@ documentation.
 | mcd_agent_storage_bucket_arn       | Storage bucket ARN.                                    |
 | mcd_agent_storage_bucket_name      | Storage bucket name.                                   |
 | mcd_agent_execution_role           | The role the MCD agent will use to execute actions.    |
+
+## Uninstalling
+
+The agent writes collection results to its S3 bucket, so once it has collected, the bucket is not empty and
+`terraform destroy` fails on it with "BucketNotEmpty: The bucket you tried to delete is not empty", after deleting most
+of the other resources. `terraform destroy` reads `force_destroy` from the Terraform state, so the setting must be
+applied before the destroy runs; setting it in the same run as the destroy has no effect.
+
+**Before running `terraform destroy`:**
+
+1. Set `force_destroy_storage = true` on the module and run `terraform apply`. The plan shows an in-place update of
+   `force_destroy` on the bucket, which changes no bucket settings (plus any other changes already pending in your
+   configuration).
+2. Run `terraform destroy`. This deletes the bucket and the objects in it. With `s3_versioning_enabled`, it also
+   deletes every object version and delete marker, so nothing is kept.
+
+**After a `terraform destroy` that already failed on the bucket**, do not run a plain `terraform apply`: the state now
+holds little more than the bucket, so it would recreate the Lambda function, IAM roles and the other resources the
+destroy removed. Either:
+
+- Empty the bucket and run `terraform destroy` again. `<bucket>` is the bucket named in the destroy error, also shown
+  by `terraform state show` on the bucket resource. Without versioning,
+  `aws s3 rm 's3://<bucket>' --recursive` empties it. With `s3_versioning_enabled`, that only adds delete markers and
+  the bucket stays non-empty; use **Empty** on the bucket in the S3 console, which deletes all object versions, or the
+  next option.
+- Or set `force_destroy_storage = true`, apply it to the bucket only with `terraform apply -target='<address>'`, and
+  run `terraform destroy` again. Take `<address>` from `terraform state list | grep aws_s3_bucket.mcd_agent_store`;
+  for a top-level module block named `apollo` it is `module.apollo.aws_s3_bucket.mcd_agent_store`.
 
 ## Hardening
 
