@@ -88,9 +88,9 @@ removed with them.
 
 **Before running `terraform destroy`:**
 
-1. Make sure you use a module release that has the `force_destroy_storage` input: v1.0.10 and earlier do not, and
-   Terraform rejects it as an unsupported argument. If you pin the module `version`, raise it to a release that
-   includes the input, then run `terraform init -upgrade`.
+1. Make sure you use a module release that has the `force_destroy_storage` input, which v1.0.11 introduces: v1.0.10
+   and earlier do not, and Terraform rejects it as an unsupported argument. If you pin the module `version`, raise it
+   to v1.0.11 or later, then run `terraform init -upgrade`.
 2. Set `force_destroy_storage = true` on the module and run `terraform apply`. The plan shows an in-place update of
    `force_destroy` on the bucket, which changes no bucket settings (plus any other changes already pending in your
    configuration, including any from the module upgrade).
@@ -115,8 +115,9 @@ enabled, so the leftover bucket no longer has the settings this module applies. 
   versions, or the next option.
 - Or, on a module release that has the input (see step 1 above: raise the module `version` and run
   `terraform init -upgrade` if needed), set `force_destroy_storage = true`, apply it to the bucket only with
-  `terraform apply -target='<address>'`, and run `terraform destroy` again. Take `<address>` from `terraform state list | grep aws_s3_bucket.mcd_agent_store`;
-  for a top-level module block named `apollo` it is `module.apollo.aws_s3_bucket.mcd_agent_store`.
+  `terraform apply -target='<address>'`, and run `terraform destroy` again. Take `<address>` from
+  `terraform state list | grep aws_s3_bucket.mcd_agent_store`; for a top-level module block named `apollo` it is
+  `module.apollo.aws_s3_bucket.mcd_agent_store`.
 
 ## Hardening
 
