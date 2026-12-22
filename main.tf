@@ -1,6 +1,6 @@
 locals {
   # Wrapper metadata
-  mcd_wrapper_version       = "1.0.10"
+  mcd_wrapper_version       = "1.0.11"
   mcd_agent_platform        = "AWS"
   mcd_agent_service_name    = "REMOTE_AGENT"
   mcd_agent_deployment_type = "TERRAFORM"
@@ -61,7 +61,8 @@ data "aws_partition" "current" {}
 ## ---------------------------------------------------------------------------------------------------------------------
 
 resource "aws_s3_bucket" "mcd_agent_store" {
-  bucket = local.mcd_agent_store_name
+  bucket        = local.mcd_agent_store_name
+  force_destroy = var.force_destroy_storage
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "mcd_agent_store_lifecycle" {

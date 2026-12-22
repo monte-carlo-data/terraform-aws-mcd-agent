@@ -29,6 +29,9 @@ endpoint as documented.
 
 And don't forget to delete any resources when you're done (e.g. `terraform destroy`).
 
+If the agent has collected anything, its storage bucket is not empty and `terraform destroy` fails on it; see
+[Uninstalling](../../README.md#uninstalling) in the module README.
+
 ## Addendum
 
 During development, you might want configure Terraform Cloud as the backend. To do so you can add the following snippet:
