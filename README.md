@@ -88,10 +88,13 @@ removed with them.
 
 **Before running `terraform destroy`:**
 
-1. Set `force_destroy_storage = true` on the module and run `terraform apply`. The plan shows an in-place update of
+1. Make sure you use a module release that has the `force_destroy_storage` input: v1.0.10 and earlier do not, and
+   Terraform rejects it as an unsupported argument. If you pin the module `version`, raise it to a release that
+   includes the input, then run `terraform init -upgrade`.
+2. Set `force_destroy_storage = true` on the module and run `terraform apply`. The plan shows an in-place update of
    `force_destroy` on the bucket, which changes no bucket settings (plus any other changes already pending in your
-   configuration).
-2. Run `terraform destroy`. This permanently deletes the bucket and everything in it, including every object version
+   configuration, including any from the module upgrade).
+3. Run `terraform destroy`. This permanently deletes the bucket and everything in it, including every object version
    and delete marker, so it also works if versioning is or ever was enabled on the bucket.
 
 The destroy needs `s3:ListBucketVersions` and `s3:DeleteObjectVersion` on the bucket, in addition to the permissions a
@@ -110,8 +113,9 @@ enabled, so the leftover bucket no longer has the settings this module applies. 
   only; if versioning is or ever was enabled on the bucket it leaves the old versions and adds delete markers, and the
   bucket stays non-empty. In that case use **Empty** on the bucket in the S3 console, which deletes all object
   versions, or the next option.
-- Or set `force_destroy_storage = true`, apply it to the bucket only with `terraform apply -target='<address>'`, and
-  run `terraform destroy` again. Take `<address>` from `terraform state list | grep aws_s3_bucket.mcd_agent_store`;
+- Or, on a module release that has the input (see step 1 above: raise the module `version` and run
+  `terraform init -upgrade` if needed), set `force_destroy_storage = true`, apply it to the bucket only with
+  `terraform apply -target='<address>'`, and run `terraform destroy` again. Take `<address>` from `terraform state list | grep aws_s3_bucket.mcd_agent_store`;
   for a top-level module block named `apollo` it is `module.apollo.aws_s3_bucket.mcd_agent_store`.
 
 ## Hardening
