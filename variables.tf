@@ -109,8 +109,8 @@ variable "s3_versioning_enabled" {
 
 variable "force_destroy_storage" {
   description = <<EOF
-    Whether `terraform destroy` deletes the agent storage bucket even when it still holds objects. With versioning
-    enabled this also deletes every object version and delete marker.
+    Whether `terraform destroy` permanently deletes the agent storage bucket even when it still holds objects,
+    including every object version and delete marker. Nothing deleted this way can be recovered.
 
     Once the agent has run a collection the bucket holds results, and with 'false' destroy fails on the bucket until
     you empty it. Destroy reads this value from the Terraform state, so set it to 'true' and apply before running
